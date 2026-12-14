@@ -15,6 +15,7 @@ from ideogram4 import (Ideogram4_6Pipeline, Ideogram4_6PipelineConfig, Qwen3VlLo
                        aspect_ratio_from_size, resolve_lora_dir)
 
 import lowmem
+import qwen_prompt
 
 WEIGHTS = os.environ.get("IDEOGRAM_WEIGHTS", "ideogram-ai/Ideogram-4.6-dev-fp8")
 MAX_PIXELS = 4096 * 4096
@@ -65,6 +66,13 @@ def size_for(aspect: str, resolution: str) -> tuple[int, int]:
 
 
 def _expand(prompt: str, aspect: str, refs: list, seed: int) -> str:
+    if qwen_prompt.available():
+        for i in range(2):
+            try:
+                return qwen_prompt.expand(prompt, aspect, refs, seed + i)
+            except Exception as e:
+                print(f"qwen magic prompt failed: {type(e).__name__}: {e}", flush=True)
+    # Qwen is off or failed: the slower LoRA on Ideogram's own encoder
     with lowmem.fast_text_encoder(_pipe):
         return _sample_caption(prompt, aspect, refs, seed)
 
