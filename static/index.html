@@ -232,7 +232,8 @@
   <section id="histTab" class="hide"><div class="card"><div class="hist" id="hist"></div></div></section>
   <section id="helpTab" class="hide"><div class="card narrow" id="help"></div></section>
 
-  <section id="adminTab" class="hide narrow">
+  <section id="adminTab" class="hide">
+   <div class="narrow">
     <div class="card"><div id="adminTotals" class="meta"></div><div id="adminUsers"></div></div>
     <div class="card">
       <b>Новий користувач</b>
@@ -243,7 +244,13 @@
       <button class="pri" id="nuGo" style="margin-top:10px;padding:11px;font-size:15px">Створити (пароль згенерується)</button>
       <div id="nuOut" class="meta" style="margin-top:8px"></div>
     </div>
-    <div class="card hide" id="userLogCard"><b id="userLogTitle"></b><div id="userLog" class="hist" style="margin-top:10px"></div></div>
+   </div>
+    <div class="card" id="feedCard">
+      <div class="dtop"><b>Генерації користувачів</b>
+        <select id="feedUser" style="width:auto" aria-label="Користувач"></select></div>
+      <div class="meta" id="feedInfo"></div>
+      <div id="feed" class="hist"></div>
+    </div>
   </section>
 </main>
 
@@ -566,7 +573,7 @@ $('#lbUse').onclick=()=>{const r=lbList[lbI];$('#lb').close();useAsInput(r.url)}
 $('#lbAgain').onclick=()=>{const r=lbList[lbI];$('#lb').close();
   $('#prompt').value=r.prompt;setMode(MODE_NAME[r.mode]?r.mode:mode.id);scrollTo({top:0,behavior:'smooth'})};
 function grid(box,list,label){
-  box.innerHTML=list.map((r,i)=>`<button data-i="${i}" title="${esc(r.prompt)}"><img src="${esc(r.url)}" loading="lazy" alt="">${label?`<span>${esc(MODE_NAME[r.mode]||r.mode)}</span>`:''}</button>`).join('')||'<div class="meta">Поки порожньо</div>';
+  box.innerHTML=list.map((r,i)=>`<button data-i="${i}" title="${esc(r.prompt)}"><img src="${esc(r.url)}" loading="lazy" alt="">${label?`<span>${esc(label(r))}</span>`:''}</button>`).join('')||'<div class="meta">Поки порожньо</div>';
   box.onclick=e=>{const b=e.target.closest('button[data-i]');if(b)openLB(list,+b.dataset.i)};
 }
 const histItem=r=>({url:r.url,prompt:r.prompt,mode:r.mode,meta:`${MODE_NAME[r.mode]||r.mode} · ${fmtDate(r.ts)}`});
@@ -578,7 +585,7 @@ async function status(){try{
   e.innerHTML=`<i class="dot"></i><b>${esc(name)}${s.waiting?' · черга '+esc(s.waiting):''}</b><small>GPU ${esc(s.gpu)}</small>`;
   e.title=s.error||('Модель: '+name+' · GPU '+s.gpu);
 }catch(err){$('#bal').className='status';$('#bal').innerHTML='<i class="dot"></i><b>немає зв’язку</b>'}}
-async function loadHist(){const h=await (await fetch('/api/history')).json();grid($('#hist'),h.map(histItem),false)}
+async function loadHist(){const h=await (await fetch('/api/history')).json();grid($('#hist'),h.map(histItem),null)}
 $('#help').innerHTML=`<h3 style="margin-top:0">Швидка інструкція</h3>
 ${MODES.map(m=>`<p><b>${m.name}</b> — ${m.how.replace(/<\/?b>/g,'')}</p>`).join('')}
 <p><b>Поради</b></p>
@@ -603,20 +610,35 @@ async function loadAdmin(){
       <div class="meta">сьогодні: ${u.today_n} ген. · остання: ${fmtDate(u.last)}</div>
       <div class="meta">${Object.entries(u.modes).map(([k,v])=>esc(MODE_NAME[k]||k)+' ×'+v).join(' · ')||'—'}</div>
       <div class="acts" style="margin-top:8px">
-        <button class="sec" data-act="log" data-u="${esc(u.username)}">Що робив</button>
+        <button class="sec" data-act="log" data-u="${esc(u.username)}">Його генерації</button>
         <button class="sec" data-act="pw" data-u="${esc(u.username)}">Новий пароль</button>
         <button class="sec" data-act="${u.active?'off':'on'}" data-u="${esc(u.username)}">${u.active?'Вимкнути':'Увімкнути'}</button>
       </div>
     </div>`).join('');
+  loadFeed(s.users);
 }
+// Everyone's images, newest first. Only an admin gets these lists and files; the server refuses the rest.
+let feedAll=[];
+async function loadFeed(users){
+  const keep=$('#feedUser').value;
+  $('#feedUser').innerHTML='<option value="">усі користувачі</option>'+users.map(u=>`<option>${esc(u.username)}</option>`).join('');
+  if([...$('#feedUser').options].some(o=>o.value===keep))$('#feedUser').value=keep;
+  const lists=await Promise.all(users.filter(u=>u.n).map(async u=>{
+    const r=await fetch('/api/admin/user/'+encodeURIComponent(u.username));
+    return r.ok?(await r.json()).map(x=>{const i=histItem(x);return{...i,user:u.username,ts:x.ts,meta:u.username+' · '+i.meta}}):[]}));
+  feedAll=lists.flat().sort((a,b)=>b.ts-a.ts);showFeed();
+}
+function showFeed(){
+  const u=$('#feedUser').value,list=feedAll.filter(r=>!u||r.user===u);
+  $('#feedInfo').textContent=list.length?`Показано ${list.length} (до 100 останніх на користувача). Натисніть на картинку, щоб побачити промпт.`:'';
+  grid($('#feed'),list,u?r=>MODE_NAME[r.mode]||r.mode:r=>r.user);
+}
+$('#feedUser').onchange=showFeed;
 $('#adminUsers').addEventListener('click',async e=>{
   const b=e.target.closest('button[data-act]');if(!b)return;
   const u=b.dataset.u,act=b.dataset.act;
   if(act==='log'){
-    const rows=await (await fetch('/api/admin/user/'+encodeURIComponent(u))).json();
-    $('#userLogCard').classList.remove('hide');$('#userLogTitle').textContent='Останні генерації: '+u;
-    grid($('#userLog'),rows.map(histItem),true);
-    $('#userLogCard').scrollIntoView({behavior:'smooth'});
+    $('#feedUser').value=u;showFeed();$('#feedCard').scrollIntoView({behavior:'smooth'});
   }else if(act==='pw'){
     if(!confirm('Скинути пароль для '+u+'? Усі його сесії завершаться.'))return;
     const r=await (await fetch('/api/admin/user/'+encodeURIComponent(u)+'/password',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).json();
