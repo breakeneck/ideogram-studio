@@ -4,10 +4,10 @@ After=network-online.target
 
 [Service]
 Type=simple
-WorkingDirectory=/home/server/ai/ideogram-studio
+WorkingDirectory=/home/server/dev/ai/ideogram-studio
 Environment=CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=1
 Environment=PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
-ExecStart=/home/server/ai/ideogram-studio/.venv/bin/python3 -m uvicorn app:app --host 0.0.0.0 --port 8766
+ExecStart=/home/server/dev/ai/ideogram-studio/.venv/bin/python3 -m uvicorn app:app --host 0.0.0.0 --port 8766
 Restart=on-failure
 RestartSec=10
 
