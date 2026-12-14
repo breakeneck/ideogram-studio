@@ -3,158 +3,271 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#14161a">
+<meta name="theme-color" content="#f4f5f7">
 <meta name="robots" content="noindex,nofollow">
 <title>Ideogram Studio</title>
 <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<script>
+// Theme before first paint: saved choice, otherwise the system setting.
+(function(){var t=null;try{t=localStorage.getItem('theme')}catch(e){}
+  if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
+  document.documentElement.dataset.theme=t})();
+</script>
 <style>
-  :root{--bg:#14161a;--card:#1d2026;--line:#2c313a;--tx:#e8eaed;--mut:#9aa0a6;--acc:#f5c518;--ok:#34c759;--err:#ff453a}
+  :root{color-scheme:light;--bg:#f4f5f7;--card:#fff;--field:#fff;--soft:#eceef2;--line:#d3d8e0;--tx:#1a1d23;--mut:#5a6270;
+    --acc:#f5c518;--on-acc:#111;--ink:#7a5c00;--ok:#1a8f3c;--err:#c62828;--chk1:#dfe2e7;--chk2:#f1f2f5;--shadow:0 1px 2px #0000000f,0 4px 14px #0000000a}
+  [data-theme=dark]{color-scheme:dark;--bg:#14161a;--card:#1d2026;--field:#12141a;--soft:#272b33;--line:#363c47;--tx:#e8eaed;--mut:#a3a9b1;
+    --ink:#f5c518;--ok:#34c759;--err:#ff6b61;--chk1:#2a2d34;--chk2:#22252b;--shadow:none}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-  body{padding:env(safe-area-inset-top) 0 90px}
-  header{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
-  header h1{font-size:17px;margin:0;flex:1}
-  #bal{font-size:13px;color:var(--mut);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 10px;text-align:right;line-height:1.25}
-  #bal b{color:var(--tx);font-size:15px}
-  #bal small{display:block;font-size:11.5px;color:#c4c8cd}
-  #bal.low{border-color:var(--err)} #bal.low b{color:var(--err)}
-  #bal.flash{animation:fl 1.6s ease-out}
-  @keyframes fl{0%{background:#3a3210;border-color:var(--acc)}100%{background:var(--card)}}
-  #spent{display:none;position:sticky;top:54px;z-index:4;margin:8px 12px 0;padding:10px 12px;border-radius:12px;background:#2a2610;border:1px solid var(--acc);font-size:14.5px}
-  #spent.show{display:block}
-  #spent b{color:var(--acc)}
-  nav{display:flex;gap:6px;padding:8px 12px;overflow-x:auto}
-  nav button{flex:none;background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:18px;padding:8px 14px;font-size:14px}
-  nav button.on{background:var(--acc);color:#111;border-color:var(--acc);font-weight:600}
-  main{padding:0 12px}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
-  .how{font-size:13.5px;color:var(--mut);margin:0 0 10px}
+  html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  body{padding:env(safe-area-inset-top) 0 24px;accent-color:var(--acc)}
+  button,select,input,textarea{font:inherit;color:inherit}
+  button,select,summary,label.chk,.drop{cursor:pointer}
+  button:disabled{cursor:default;opacity:.5}
+  :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  .hide{display:none!important}
+
+  /* header */
+  header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+  .bar{display:flex;align-items:center;gap:8px;padding:8px 12px;max-width:1320px;margin:0 auto}
+  .brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:16px;margin-right:auto;white-space:nowrap}
+  .brand img{width:28px;height:28px;border-radius:7px;display:block}
+  .status{display:flex;align-items:center;gap:7px;font-size:13px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 11px;white-space:nowrap}
+  .status b{font-weight:600}
+  .status small{color:var(--mut);font-size:12px}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--mut);flex:none}
+  .status.ready .dot{background:var(--ok)}
+  .status.loading .dot{background:var(--acc);animation:pulse 1.2s ease-in-out infinite}
+  .status.error{border-color:var(--err)} .status.error .dot{background:var(--err)} .status.error b{color:var(--err)}
+  @keyframes pulse{50%{opacity:.3}}
+  .ib{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:40px;height:40px;padding:0 10px;background:var(--card);border:1px solid var(--line);border-radius:10px;font-size:14px;white-space:nowrap}
+  .ib:hover{background:var(--soft)}
+  .ib.on{border-color:var(--ink);color:var(--ink);font-weight:600}
+  .ib svg{width:18px;height:18px;flex:none}
+  .menuWrap{position:relative}
+  .menu{position:absolute;right:0;top:46px;min-width:210px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 8px 28px #0004;z-index:6}
+  .menu button{display:block;width:100%;text-align:left;background:none;border:0;border-radius:8px;padding:11px 12px;font-size:15px}
+  .menu button:hover{background:var(--soft)}
+  .menu button.on{font-weight:700;color:var(--ink)}
+  .menu hr{border:0;border-top:1px solid var(--line);margin:6px 0}
+
+  /* mode tabs */
+  nav{display:flex;gap:6px;padding:10px 12px;overflow-x:auto;max-width:1320px;margin:0 auto;scrollbar-width:none}
+  nav::-webkit-scrollbar{display:none}
+  nav button{flex:none;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:9px 15px;font-size:14.5px}
+  nav button:hover{background:var(--soft)}
+  nav button.on{background:var(--acc);color:var(--on-acc);border-color:var(--acc);font-weight:700}
+
+  /* layout */
+  main{padding:0 12px;max-width:1320px;margin:0 auto}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 12px;box-shadow:var(--shadow)}
+  .narrow{max-width:760px;margin-left:auto;margin-right:auto}
+  @media(min-width:960px){
+    nav{flex-wrap:wrap;overflow:visible}
+    .work{display:grid;grid-template-columns:minmax(380px,460px) minmax(0,1fr);gap:16px;align-items:start}
+    .work.sel{grid-template-columns:minmax(380px,1fr) minmax(0,1fr)}
+  }
+  @media(max-width:700px){.status small,#meName{display:none}}
+  @media(max-width:420px){.brand span{display:none}}
+
+  /* form */
+  .how{font-size:14px;color:var(--mut);margin:0 0 4px}
   .how b{color:var(--tx)}
-  label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
-  textarea,select,input[type=text]{width:100%;background:#12141a;color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit}
-  textarea{min-height:84px;resize:vertical}
-  .row{display:flex;gap:8px}.row>*{flex:1}
-  button.pri{width:100%;background:var(--acc);color:#111;border:0;border-radius:12px;padding:14px;font-size:17px;font-weight:700;margin-top:12px}
-  button.pri:disabled{opacity:.5}
-  button.sec{background:#12141a;color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:14px}
-  button.sec.on{border-color:var(--acc);color:var(--acc)}
+  label{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px}
+  textarea,select,input[type=text],input[type=number],input[type=password]{width:100%;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:16px}
+  textarea:focus,select:focus,input:focus{outline:2px solid var(--ink);outline-offset:-1px}
+  textarea{min-height:96px;resize:vertical;display:block}
+  #caption{font:12.5px/1.45 ui-monospace,monospace;min-height:140px}
+  .row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
+  button.pri{width:100%;background:var(--acc);color:var(--on-acc);border:0;border-radius:12px;padding:14px;font-size:17px;font-weight:700}
+  button.pri:hover:not(:disabled){filter:brightness(1.06)}
+  .sec{display:inline-flex;align-items:center;justify-content:center;min-height:42px;background:var(--field);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:8px 13px;font-size:14px;text-decoration:none}
+  .sec:hover{background:var(--soft)}
+  .sec.on{border-color:var(--ink);color:var(--ink);font-weight:600;background:var(--soft)}
+  .chk{display:flex;gap:9px;align-items:center;color:var(--tx);font-size:14.5px;margin-top:12px}
+  .chk input{width:18px;height:18px;flex:none}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .chips button{font-size:13.5px;background:var(--soft);border:1px solid transparent;border-radius:999px;padding:7px 12px;color:var(--tx)}
+  .chips button:hover{border-color:var(--ink)}
+  details summary{color:var(--ink);font-size:14.5px;padding:6px 0;font-weight:600}
+  .gobar{position:sticky;bottom:0;z-index:2;margin:14px -14px -14px;padding:10px 14px calc(12px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);border-radius:0 0 14px 14px}
+  .hint{font-size:12px;color:var(--mut);text-align:center;margin-top:6px}
+  @media(hover:none){.hint{display:none}}
+  #err{color:var(--err);font-size:14px;white-space:pre-wrap}
+  #err:not(:empty){margin-bottom:8px}
+
+  /* photos */
+  .drop{border:2px dashed var(--line);border-radius:12px;padding:16px;text-align:center;color:var(--mut);font-size:14px}
+  .drop:hover{border-color:var(--ink)}
+  .drop b{display:block;color:var(--tx);font-size:15px}
   .thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-  .thumbs .t{position:relative;width:76px;height:76px;border-radius:10px;overflow:hidden;border:2px solid var(--line)}
-  .thumbs .t.sel{border-color:var(--acc)}
+  .thumbs .t{position:relative;width:76px;height:76px;border-radius:10px;overflow:hidden;border:2px solid var(--line);cursor:pointer}
+  .thumbs .t.sel{border-color:var(--ink)}
   .thumbs img{width:100%;height:100%;object-fit:cover;display:block}
-  .thumbs .x{position:absolute;top:2px;right:2px;background:#000a;color:#fff;border:0;border-radius:50%;width:22px;height:22px;font-size:13px;line-height:1}
-  .drop{border:2px dashed var(--line);border-radius:12px;padding:16px;text-align:center;color:var(--mut)}
-  .drop b{color:var(--acc)}
-  #stage{position:relative;touch-action:none;user-select:none;margin:8px auto 0;max-width:100%;border-radius:10px;overflow:hidden;
-    background:repeating-conic-gradient(#2a2d34 0% 25%,#22252b 0% 50%) 0 0/16px 16px}
+  .thumbs .x{position:absolute;top:2px;right:2px;background:#000a;color:#fff;border:0;border-radius:50%;width:22px;height:22px;font-size:13px;line-height:1;padding:0}
+  .thumbs .n{position:absolute;left:2px;bottom:2px;background:#000b;color:#fff;font-size:11.5px;font-weight:700;border-radius:6px;padding:0 6px}
+
+  /* selection canvas */
+  .tools{display:flex;gap:6px;flex-wrap:wrap}
+  #stage{position:relative;touch-action:none;user-select:none;margin:8px auto 0;max-width:100%;border-radius:10px;overflow:hidden;cursor:crosshair;
+    background:repeating-conic-gradient(var(--chk1) 0% 25%,var(--chk2) 0% 50%) 0 0/16px 16px}
   #stage canvas{display:block;width:100%;height:auto}
   #ov{position:absolute;left:0;top:0;width:100%;height:100%}
-  .tools{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
-  .res{margin-top:8px}
-  .res img{width:100%;border-radius:10px;display:block;
-    background:repeating-conic-gradient(#2a2d34 0% 25%,#22252b 0% 50%) 0 0/16px 16px}
-  .meta{font-size:12.5px;color:var(--mut);margin:6px 0}
+  .meta{font-size:13px;color:var(--mut);margin:6px 0}
+
+  /* results */
+  .empty{border:2px dashed var(--line);border-radius:14px;padding:48px 16px;text-align:center;color:var(--mut);font-size:14.5px}
+  #out{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+  .res{margin:0}
+  .res img{display:block;max-width:100%;max-height:76vh;margin:0 auto;border-radius:10px;cursor:zoom-in;
+    background:repeating-conic-gradient(var(--chk1) 0% 25%,var(--chk2) 0% 50%) 0 0/16px 16px}
   .acts{display:flex;gap:8px;flex-wrap:wrap}
-  .acts a,.acts button{flex:1;text-align:center;text-decoration:none}
-  #err{color:var(--err);font-size:14px;margin-top:10px;white-space:pre-wrap}
-  .spin{display:inline-block;width:16px;height:16px;border:3px solid #0003;border-top-color:#111;border-radius:50%;animation:s .8s linear infinite;vertical-align:-3px;margin-right:6px}
+  .acts>*{flex:1}
+  .spin{display:inline-block;width:16px;height:16px;border:3px solid color-mix(in srgb,currentColor 25%,transparent);border-top-color:currentColor;border-radius:50%;animation:s .8s linear infinite;vertical-align:-3px;margin-right:6px}
   @keyframes s{to{transform:rotate(360deg)}}
-  .hist{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-  .hist img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;
-    background:repeating-conic-gradient(#2a2d34 0% 25%,#22252b 0% 50%) 0 0/12px 12px}
-  details summary{cursor:pointer;color:var(--acc);font-size:14px}
-  .hide{display:none}
-  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
-  .chips span{font-size:14px;background:#12141a;border:1px solid var(--line);border-radius:16px;padding:9px 13px;color:var(--mut)}
-  button.sec{min-height:42px}
-  input[type=number]{width:100%;background:#12141a;color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit}
-  .chk{display:flex;gap:8px;align-items:center;color:var(--tx);font-size:14px;margin-top:10px}
-  #caption{font:12.5px/1.45 ui-monospace,monospace;min-height:140px}
+
+  /* history */
+  .hist{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
+  .hist button{position:relative;padding:0;border:0;background:none;border-radius:8px;overflow:hidden;cursor:zoom-in}
+  .hist img{width:100%;aspect-ratio:1;object-fit:cover;display:block;
+    background:repeating-conic-gradient(var(--chk1) 0% 25%,var(--chk2) 0% 50%) 0 0/12px 12px}
+  .hist span{position:absolute;left:4px;bottom:4px;background:#000b;color:#fff;font-size:11px;padding:1px 6px;border-radius:8px}
+
+  /* dialogs */
+  dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--tx);padding:14px;width:min(96vw,420px)}
+  dialog::backdrop{background:#000b}
+  #lb{width:auto;max-width:min(96vw,1200px)}
+  .dtop{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+  .dtop .meta{margin:0 auto 0 0}
+  .dtop b{margin-right:auto}
+  #lbImg{display:block;max-width:100%;max-height:70vh;margin:0 auto;border-radius:10px;
+    background:repeating-conic-gradient(var(--chk1) 0% 25%,var(--chk2) 0% 50%) 0 0/16px 16px}
+  #lbPrompt{font-size:14px;margin:10px 0;max-height:5.8em;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+  code.secret{user-select:all;color:var(--ink);font-size:15px;font-weight:700}
+  .urow{border-top:1px solid var(--line);padding:12px 0}
+  .urow:first-child{border-top:0}
 </style>
 </head>
 <body>
-<header><h1>🖼 Ideogram 4.6</h1><span id="bal" title="Стан моделі">…</span></header>
-<nav id="tabs"></nav>
+<header><div class="bar">
+  <div class="brand"><img src="/static/favicon.svg" alt=""><span>Ideogram Studio</span></div>
+  <span id="bal" class="status" title="Стан моделі"><i class="dot"></i><b>…</b></span>
+  <button class="ib" data-m="_hist" title="Історія генерацій">Історія</button>
+  <button class="ib" id="themeBtn" aria-label="Перемкнути тему"></button>
+  <div class="menuWrap">
+    <button class="ib" id="menuBtn" aria-label="Меню" aria-haspopup="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span id="meName"></span>
+    </button>
+    <div id="menu" class="menu hide">
+      <button data-m="_help">Інструкція</button>
+      <button data-m="_admin" id="adminBtn" class="hide">Користувачі (адмін)</button>
+      <hr>
+      <button data-m="_pw">Змінити пароль</button>
+      <button data-m="_out">Вийти</button>
+    </div>
+  </div>
+</div></header>
+<nav id="tabs" aria-label="Режим"></nav>
 <main>
-  <section id="work">
+  <section id="work" class="work">
     <div class="card">
       <p class="how" id="how"></p>
       <div id="photoBox">
-        <label>Фото (порядок = image 1, image 2, …; тап робить фото першим для виділення)</label>
-        <div class="drop" id="drop">📷 <b>Завантажити фото</b> (з галереї або камера)
+        <label id="photoLabel">Фото</label>
+        <div class="drop" id="drop"><b>Додати фото</b>натисніть, перетягніть сюди або вставте (Ctrl+V)
           <input id="file" type="file" accept="image/*" multiple hidden>
         </div>
         <div class="thumbs" id="thumbs"></div>
       </div>
       <div id="selBox" class="hide">
-        <label>Виділення (на вибраному фото)</label>
+        <label>Виділення на вибраному фото</label>
         <div class="tools">
-          <button class="sec on" data-tool="box">▭ Рамка</button>
-          <button class="sec" data-tool="circle">◯ Коло</button>
-          <button class="sec" data-tool="brush">🖌 Пензлик</button>
-          <button class="sec" data-tool="eraser">🧽 Гумка</button>
-          <button class="sec" id="undo">↶</button>
+          <button class="sec on" data-tool="box">Рамка</button>
+          <button class="sec" data-tool="circle">Коло</button>
+          <button class="sec" data-tool="brush">Пензлик</button>
+          <button class="sec" data-tool="eraser">Гумка</button>
+          <button class="sec" id="undo" title="Скасувати останнє">↶ Назад</button>
           <button class="sec" id="clr">Очистити</button>
         </div>
-        <div class="row" style="margin-top:8px"><div><label style="margin:0">Товщина пензлика</label><input id="bsz" type="range" min="6" max="90" value="34" style="width:100%"></div></div>
+        <label for="bsz">Товщина пензлика</label><input id="bsz" type="range" min="6" max="90" value="34" style="width:100%">
         <div id="stage"><canvas id="base"></canvas><canvas id="ov"></canvas></div>
-        <div class="meta" id="selmeta">Проведіть пальцем по фото: рамка/коло — потягнути; пензлик — замалювати.</div>
+        <div class="meta" id="selmeta"></div>
       </div>
 
-      <label id="pLabel">Що зробити</label>
+      <label id="pLabel" for="prompt">Що зробити</label>
       <textarea id="prompt"></textarea>
       <div class="chips" id="chips"></div>
 
       <div class="row">
-        <div><label>Формат</label><select id="ar"></select></div>
-        <div><label>Роздільність</label><select id="resn"><option>1K</option><option>2K</option><option>4K</option></select></div>
-        <div><label>Варіантів</label><select id="count"><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
+        <div><label for="ar">Формат</label><select id="ar"></select></div>
+        <div><label for="resn">Роздільність</label><select id="resn"><option>1K</option><option>2K</option><option>4K</option></select></div>
+        <div><label for="count">Варіантів</label><select id="count"><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
       </div>
-      <label class="chk"><input type="checkbox" id="magic" checked> ✨ Покращення промпту (magic prompt, локально)</label>
+      <label class="chk"><input type="checkbox" id="magic" checked> Покращувати промпт (magic prompt, локально)</label>
       <details style="margin-top:10px"><summary>Додатково</summary>
         <div class="row">
-          <div><label>Seed (порожньо = випадковий)</label><input type="number" id="seed" min="0"></div>
-          <div><label>Кроки (типово 12)</label><input type="number" id="steps" min="4" max="50" value="12"></div>
+          <div><label for="seed">Seed (порожньо = випадковий)</label><input type="number" id="seed" min="0"></div>
+          <div><label for="steps">Кроки (типово 12)</label><input type="number" id="steps" min="4" max="50" value="12"></div>
         </div>
         <label class="chk"><input type="checkbox" id="snap" checked> Повертати незмінені пікселі з оригіналу (snapback)</label>
-        <button class="sec" id="expand" style="width:100%;margin-top:10px">📝 Показати JSON-опис (можна відредагувати)</button>
+        <button class="sec" id="expand" style="width:100%;margin-top:12px">Показати JSON-опис (можна відредагувати)</button>
         <div id="capBox" class="hide">
-          <label>JSON caption: якщо поле заповнене, модель отримає саме його</label>
+          <label for="caption">JSON caption: якщо поле заповнене, модель отримає саме його</label>
           <textarea id="caption" spellcheck="false"></textarea>
-          <button class="sec" id="capClr">Прибрати JSON</button>
+          <button class="sec" id="capClr" style="margin-top:8px">Прибрати JSON</button>
         </div>
       </details>
-      <button class="pri" id="go">Створити</button>
-      <div id="err"></div>
+      <div class="gobar">
+        <div id="err" role="alert"></div>
+        <button class="pri" id="go">Створити</button>
+        <div class="hint">Ctrl+Enter — запустити</div>
+      </div>
     </div>
-    <div id="out"></div>
+    <div>
+      <div class="empty" id="empty">Результати з’являться тут.<br>Натисніть на картинку, щоб збільшити.</div>
+      <div id="out"></div>
+    </div>
   </section>
 
   <section id="histTab" class="hide"><div class="card"><div class="hist" id="hist"></div></div></section>
-  <section id="helpTab" class="hide"><div class="card" id="help"></div></section>
+  <section id="helpTab" class="hide"><div class="card narrow" id="help"></div></section>
 
-  <div class="card hide" id="pwCard">
-    <b>Змінити свій пароль</b>
-    <label>Поточний пароль</label><input type="password" id="pwOld" autocomplete="current-password" style="width:100%">
-    <label>Новий пароль (від 8 символів)</label><input type="password" id="pwNew" autocomplete="new-password" style="width:100%">
-    <button class="pri" id="pwGo" style="margin-top:12px;padding:12px;font-size:16px">Змінити пароль</button>
-    <div id="pwMsg" class="meta" style="margin-top:8px"></div>
-  </div>
-
-  <section id="adminTab" class="hide">
+  <section id="adminTab" class="hide narrow">
     <div class="card"><div id="adminTotals" class="meta"></div><div id="adminUsers"></div></div>
     <div class="card">
       <b>Новий користувач</b>
-      <div class="row" style="margin-top:8px">
+      <div class="row" style="margin-top:10px">
         <input type="text" id="nuName" placeholder="логін (напр. anna)" autocapitalize="none" autocorrect="off">
         <select id="nuRole"><option value="user">користувач</option><option value="admin">адмін</option></select>
       </div>
       <button class="pri" id="nuGo" style="margin-top:10px;padding:11px;font-size:15px">Створити (пароль згенерується)</button>
       <div id="nuOut" class="meta" style="margin-top:8px"></div>
     </div>
-    <div class="card hide" id="userLogCard"><b id="userLogTitle"></b><div id="userLog" class="hist" style="margin-top:8px"></div></div>
+    <div class="card hide" id="userLogCard"><b id="userLogTitle"></b><div id="userLog" class="hist" style="margin-top:10px"></div></div>
   </section>
 </main>
+
+<dialog id="pwDlg">
+  <div class="dtop"><b>Змінити пароль</b><button class="ib" data-close aria-label="Закрити">✕</button></div>
+  <label for="pwOld" style="margin-top:0">Поточний пароль</label><input type="password" id="pwOld" autocomplete="current-password">
+  <label for="pwNew">Новий пароль (від 8 символів)</label><input type="password" id="pwNew" autocomplete="new-password">
+  <button class="pri" id="pwGo" style="margin-top:14px;padding:12px;font-size:16px">Змінити пароль</button>
+  <div id="pwMsg" class="meta" style="margin-top:8px"></div>
+</dialog>
+
+<dialog id="lb">
+  <div class="dtop"><span class="meta" id="lbMeta"></span>
+    <button class="ib" id="lbPrev" aria-label="Попередня">‹</button><span class="meta" id="lbPos" style="margin:0"></span><button class="ib" id="lbNext" aria-label="Наступна">›</button>
+    <button class="ib" data-close aria-label="Закрити">✕</button></div>
+  <img id="lbImg" alt="">
+  <div id="lbPrompt"></div>
+  <div class="acts">
+    <a class="sec" id="lbDl" download>Зберегти</a>
+    <button class="sec" id="lbUse">Взяти як вхід</button>
+    <button class="sec" id="lbAgain">Повторити промпт</button>
+    <a class="sec" id="lbOpen" target="_blank" rel="noopener">Відкрити окремо</a>
+  </div>
+</dialog>
 
 <script>
 const _fetch = window.fetch.bind(window);
@@ -169,40 +282,64 @@ window.fetch = async (u, o = {}) => {
 };
 let ME = {username: '', role: 'user'};
 const MODES = [
- {id:'generate', ico:'✨', name:'Створити', needImg:false,
+ {id:'generate', name:'Створити', needImg:false,
   how:'<b>Картинка з тексту.</b> Опишіть сцену: що, де, стиль, світло. Текст, який має бути на картинці, беріть у лапки. Формат і роздільність (до 4K; 4K генерується понад 10 хв) задаються нижче.',
   ph:'Напр.: постер ярмарку з написом «Sweet Saturday», акварель, теплі кольори',
   chips:['фотореалізм','акварель','3D-рендер','постер із заголовком','логотип']},
- {id:'edit', ico:'🪄', name:'Змінити фото', needImg:true,
+ {id:'edit', name:'Змінити фото', needImg:true,
   how:'<b>Точне редагування.</b> Опишіть одну зміну: решта лишається як була. Результат можна взяти як вхід і редагувати далі.',
   ph:'Напр.: пальто темно-зелене, решту не чіпай',
   chips:['зроби вечір','додай сніг','заміни фон на студійний','прибери людей на фоні','зміни матеріал на шкіру']},
- {id:'sel_edit', ico:'👆', name:'Змінити виділене', needImg:true, sel:true,
+ {id:'sel_edit', name:'Змінити виділене', needImg:true, sel:true,
   how:'<b>Зміна вибраного.</b> Обведіть або замалюйте об’єкт і напишіть, що з ним зробити. Усе поза виділенням повертається з оригіналу.',
   ph:'Напр.: make this bag red leather', chips:['зміни колір на синій','заміни на дерев’яний','додай візерунок']},
- {id:'sel_remove', ico:'🧹', name:'Видалити виділене', needImg:true, sel:true, noPrompt:true,
+ {id:'sel_remove', name:'Видалити виділене', needImg:true, sel:true, noPrompt:true,
   how:'<b>Видалення.</b> Виділіть те, що прибрати, і модель добудує фон.', ph:'Необов’язково: напр. «заповни травою»', chips:[]},
- {id:'text', ico:'🔤', name:'Текст на фото', needImg:true,
+ {id:'text', name:'Текст на фото', needImg:true,
   how:'<b>Написи.</b> Замінити, додати або прибрати текст. Старий і новий текст беріть у лапки.',
   ph:'Напр.: replace the headline "SALE" with "OPEN"', chips:['зміни шрифт на рукописний','додай заголовок вгорі']},
- {id:'combine', ico:'🧩', name:'Поєднати', needImg:true,
+ {id:'combine', name:'Поєднати', needImg:true,
   how:'<b>Кілька фото в одному.</b> Завантажте 2–8 фото і посилайтесь на них за номерами.',
   ph:'Напр.: put the jacket from image 1 on the model from image 2', chips:['image 1','image 2','image 3']},
- {id:'style', ico:'🎨', name:'Стиль і палітра', needImg:true,
+ {id:'style', name:'Стиль і палітра', needImg:true,
   how:'<b>Стиль.</b> Змінити палітру/стиль фото або створити нове в стилі референсів.',
   ph:'Напр.: нове запрошення в стилі image 1', chips:['інша палітра, той самий макет','олівцевий ескіз','плоска ілюстрація']},
 ];
 const $=s=>document.querySelector(s);
+// all user-controlled text goes through esc(): no HTML injection
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MODE_NAME=Object.fromEntries(MODES.map(m=>[m.id,m.name]));
+const fmtDate=ts=>ts?new Date(ts*1000).toLocaleString('uk-UA',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
 let mode=MODES[0], refs=[], active=0;
 let tool='box', strokes=[], drawing=null, imgEl=null;
 function el(h){const d=document.createElement('div');d.innerHTML=h;return d.firstElementChild}
 
+// --- theme: day / night
+const TICON={
+  light:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  dark:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>'};
+function showTheme(){
+  const t=document.documentElement.dataset.theme;
+  document.querySelector('meta[name=theme-color]').content=t==='dark'?'#14161a':'#f4f5f7';
+  $('#themeBtn').innerHTML=TICON[t];$('#themeBtn').title=t==='dark'?'Нічна тема. Натисніть для денної':'Денна тема. Натисніть для нічної';
+}
+$('#themeBtn').onclick=()=>{
+  const t=document.documentElement.dataset.theme==='dark'?'light':'dark';
+  document.documentElement.dataset.theme=t;try{localStorage.setItem('theme',t)}catch(e){}showTheme()};
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',e=>{
+  let saved=null;try{saved=localStorage.getItem('theme')}catch(x){}
+  if(!saved){document.documentElement.dataset.theme=e.matches?'dark':'light';showTheme()}});
+showTheme();
+
+// --- navigation
 const tabs=$('#tabs');
-MODES.forEach(m=>{const b=el(`<button data-m="${m.id}">${m.ico} ${m.name}</button>`);b.onclick=()=>setMode(m.id);tabs.append(b)});
-tabs.append(el('<button data-m="_hist">🕘 Історія</button>'));tabs.append(el('<button data-m="_help">❓ Інструкція</button>'));
-tabs.append(el('<button data-m="_admin" id="adminBtn" class="hide">👑 Адмін</button>'));
-tabs.append(el('<button data-m="_pw">🔑 Пароль</button>'));tabs.append(el('<button data-m="_out">⎋ Вийти</button>'));
-tabs.querySelectorAll('button[data-m^=_]').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+MODES.forEach(m=>tabs.append(el(`<button data-m="${m.id}">${m.name}</button>`)));
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+$('#menuBtn').onclick=e=>{e.stopPropagation();$('#menu').classList.toggle('hide')};
+document.addEventListener('click',e=>{if(!e.target.closest('.menuWrap'))$('#menu').classList.add('hide')});
+document.querySelectorAll('dialog').forEach(d=>{
+  d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-close]'))d.close()})});
+
 function fillAspects(){
   const keep=$('#ar').value, edit=mode.needImg;
   $('#ar').innerHTML=(edit?'<option value="auto">як у фото</option>':'')+['1:1','3:4','4:3','9:16','16:9','2:3','3:2','4:5','21:9','4:1'].map(a=>`<option>${a}</option>`).join('');
@@ -214,10 +351,19 @@ $('#ar').onchange=syncSize;
 function clearCaption(){$('#caption').value='';$('#capBox').classList.add('hide')}
 $('#capClr').onclick=clearCaption;
 
+// --- settings survive a reload
+const SAVED=['ar','resn','count','steps','magic','snap'];
+function saveSet(){try{
+  const o={mode:mode.id};SAVED.forEach(k=>{const e=$('#'+k);o[k]=e.type==='checkbox'?e.checked:e.value});
+  localStorage.setItem('ist',JSON.stringify(o))}catch(e){}}
+SAVED.forEach(k=>$('#'+k).addEventListener('change',saveSet));
+
+const workOpen=()=>!$('#work').classList.contains('hide');
 function setMode(id){
+  $('#menu').classList.add('hide');
   if(id==='_out'){fetch('/api/logout',{method:'POST'}).then(()=>location.href='/login');return}
-  if(id==='_pw'){$('#pwCard').classList.toggle('hide');if(!$('#pwCard').classList.contains('hide'))$('#pwCard').scrollIntoView({behavior:'smooth'});return}
-  tabs.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===id));
+  if(id==='_pw'){$('#pwMsg').textContent='';$('#pwDlg').showModal();return}
+  document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===id));
   $('#work').classList.toggle('hide',id.startsWith('_'));
   $('#histTab').classList.toggle('hide',id!=='_hist');
   $('#helpTab').classList.toggle('hide',id!=='_help');
@@ -228,25 +374,39 @@ function setMode(id){
   mode=MODES.find(m=>m.id===id);
   $('#how').innerHTML=mode.how;$('#prompt').placeholder=mode.ph;
   $('#pLabel').textContent=mode.noPrompt?'Додатково (необов’язково)':'Що зробити';
-  $('#selBox').classList.toggle('hide',!mode.sel);
+  $('#selBox').classList.toggle('hide',!mode.sel);$('#work').classList.toggle('sel',!!mode.sel);
   $('#photoBox').classList.toggle('hide',!mode.needImg);
   $('#go').textContent=({generate:'Створити',sel_remove:'Видалити'})[mode.id]||'Застосувати';
   const ch=$('#chips');ch.innerHTML='';
-  mode.chips.forEach(t=>{const s=el(`<span>${t}</span>`);s.onclick=()=>{$('#prompt').value=($('#prompt').value+' '+t).trim()};ch.append(s)});
-  $('#err').textContent='';clearCaption();fillAspects();
+  mode.chips.forEach(t=>{const s=el(`<button type="button">+ ${t}</button>`);s.onclick=()=>{$('#prompt').value=($('#prompt').value+' '+t).trim();$('#prompt').focus()};ch.append(s)});
+  $('#err').textContent='';clearCaption();fillAspects();renderThumbs();
   if(mode.sel)initCanvas();
+  const on=tabs.querySelector('.on');if(on)on.scrollIntoView({block:'nearest',inline:'center'});
+  saveSet();
 }
 
+// --- photos: file dialog, drag and drop, paste
 $('#drop').onclick=()=>$('#file').click();
-$('#file').onchange=async e=>{
-  for(const f of e.target.files){if(refs.length<8)refs.push(await toDataURL(f))}
-  e.target.value='';clearCaption();renderThumbs();if(mode.sel)initCanvas();
-};
+$('#file').onchange=e=>{const f=[...e.target.files];e.target.value='';addFiles(f)};
+async function addFiles(files){
+  const imgs=[...files].filter(f=>f.type.startsWith('image/'));if(!imgs.length)return;
+  if(!mode.needImg||!workOpen())setMode(mode.needImg?mode.id:'edit');
+  for(const f of imgs){if(refs.length<8)refs.push(await toDataURL(f))}
+  if(mode.sel)active=refs.length-1;
+  clearCaption();renderThumbs();if(mode.sel)initCanvas();
+}
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',e=>{e.preventDefault();addFiles(e.dataTransfer.files)});
+addEventListener('paste',e=>{const f=[...(e.clipboardData?.files||[])].filter(x=>x.type.startsWith('image/'));
+  if(f.length){e.preventDefault();addFiles(f)}});
 function toDataURL(f){return new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)})}
 function renderThumbs(){
   const t=$('#thumbs');t.innerHTML='';
+  $('#photoLabel').textContent=mode.sel?'Фото (виділяється вибране)':refs.length>1?'Фото: номер = image N у промпті; натисніть, щоб зробити фото першим':'Фото (до 8)';
   refs.forEach((u,i)=>{
-    const d=el(`<div class="t ${i===active?'sel':''}"><img src="${u}"><button class="x">✕</button></div>`);
+    // the selected photo is sent first, so it is "image 1"
+    const n=i===active?1:i<active?i+2:i+1;
+    const d=el(`<div class="t ${i===active?'sel':''}"><img src="${u}" alt="">${refs.length>1&&!mode.sel?`<span class="n">${n}</span>`:''}<button class="x" aria-label="Прибрати фото">✕</button></div>`);
     d.onclick=ev=>{if(ev.target.classList.contains('x')){refs.splice(i,1);if(active>=refs.length)active=0}else active=i;clearCaption();renderThumbs();if(mode.sel)initCanvas()};
     t.append(d)});
 }
@@ -254,7 +414,7 @@ function renderThumbs(){
 // --- selection canvas
 const base=$('#base'), ov=$('#ov'), stage=$('#stage');
 function initCanvas(){
-  strokes=[];
+  strokes=[];updMeta();
   if(!refs.length){base.width=base.height=1;ov.width=ov.height=1;stage.style.display='none';return}
   stage.style.display='block';
   const im=new Image();im.onload=()=>{
@@ -303,7 +463,7 @@ function redraw(){const c=ov.getContext('2d');c.clearRect(0,0,ov.width,ov.height
   // live preview: translucent red
   const t=document.createElement('canvas');t.width=ov.width;t.height=ov.height;const tc=t.getContext('2d');
   paint(tc,all,false);c.drawImage(t,0,0)}
-function updMeta(){$('#selmeta').textContent=strokes.length?`Елементів виділення: ${strokes.length}. Можна додати ще, відмінити (↶) або очистити.`:'Проведіть пальцем по фото: рамка/коло — потягнути; пензлик — замалювати.'}
+function updMeta(){$('#selmeta').textContent=!refs.length?'Спершу додайте фото.':strokes.length?`Елементів виділення: ${strokes.length}. Можна додати ще, скасувати останнє або очистити.`:'Рамка/коло — потягнути по фото; пензлик — замалювати; короткий дотик ставить кружок.'}
 
 function buildSelection(){
   // returns {marked, mask} as data URLs at the working resolution
@@ -367,55 +527,85 @@ $('#go').onclick=async()=>{
   if(b.caption){try{b.caption=JSON.stringify(JSON.parse(b.caption))}catch(e){$('#err').textContent='JSON caption має помилку: '+e.message;return}}
   const r=await post('/api/generate',b,$('#go'),'Генерую…');
   if(!r)return;
-  r.results.slice().reverse().forEach(showResult);
+  r.results.slice().reverse().forEach(x=>showResult(x,b));
+  if(matchMedia('(max-width:959px)').matches)$('#out').scrollIntoView({behavior:'smooth',block:'start'});
 };
-function showResult(res){
-  const d=el(`<div class="card res"><img src="${res.url}">
-    <div class="meta">${res.size[0]}×${res.size[1]} · seed ${res.seed} · ${res.secs}с</div>
-    <div class="acts"><a class="sec" href="${res.url}" download>⬇ Зберегти</a>
-    <button class="sec" id="use">➕ Взяти як вхід</button></div></div>`);
-  d.querySelector('#use').onclick=async()=>{
-    const u=await toDataURL(await (await fetch(res.url)).blob());
-    if(!mode.needImg)setMode('edit');
-    refs=[u];active=0;clearCaption();renderThumbs();if(mode.sel)initCanvas();scrollTo({top:0,behavior:'smooth'})};
-  $('#out').prepend(d);
+addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&workOpen()&&!document.querySelector('dialog[open]')&&!$('#go').disabled){e.preventDefault();$('#go').click()}});
+
+// --- results, history, lightbox
+const session=[];
+function showResult(res,b){
+  const item={url:res.url,prompt:b.prompt,mode:b.mode,meta:`${res.size[0]}×${res.size[1]} · seed ${res.seed} · ${res.secs}с`};
+  session.unshift(item);
+  const d=el(`<div class="card res"><img src="${esc(res.url)}" alt="">
+    <div class="meta">${esc(item.meta)}</div>
+    <div class="acts"><a class="sec" href="${esc(res.url)}" download>Зберегти</a>
+    <button class="sec">Взяти як вхід</button></div></div>`);
+  d.querySelector('img').onclick=()=>openLB(session,session.indexOf(item));
+  d.querySelector('button').onclick=()=>useAsInput(res.url);
+  $('#empty').classList.add('hide');$('#out').prepend(d);
 }
+async function useAsInput(url){
+  const u=await toDataURL(await (await fetch(url)).blob());
+  if(!mode.needImg||!workOpen())setMode(mode.needImg?mode.id:'edit');
+  refs=[u];active=0;clearCaption();renderThumbs();if(mode.sel)initCanvas();scrollTo({top:0,behavior:'smooth'});
+}
+let lbList=[],lbI=0;
+function openLB(list,i){lbList=list;lbI=i;drawLB();if(!$('#lb').open)$('#lb').showModal()}
+function drawLB(){
+  const r=lbList[lbI];$('#lbImg').src=r.url;$('#lbMeta').textContent=r.meta||'';$('#lbPrompt').textContent=r.prompt||'';
+  $('#lbDl').href=$('#lbOpen').href=r.url;$('#lbAgain').classList.toggle('hide',!r.prompt);
+  const many=lbList.length>1;$('#lbPrev').classList.toggle('hide',!many);$('#lbNext').classList.toggle('hide',!many);
+  $('#lbPrev').disabled=lbI<=0;$('#lbNext').disabled=lbI>=lbList.length-1;$('#lbPos').textContent=many?`${lbI+1} / ${lbList.length}`:'';
+}
+function stepLB(d){const n=lbI+d;if(n<0||n>=lbList.length)return;lbI=n;drawLB()}
+$('#lbPrev').onclick=()=>stepLB(-1);$('#lbNext').onclick=()=>stepLB(1);
+$('#lb').addEventListener('keydown',e=>{if(e.key==='ArrowLeft')stepLB(-1);if(e.key==='ArrowRight')stepLB(1)});
+$('#lbUse').onclick=()=>{const r=lbList[lbI];$('#lb').close();useAsInput(r.url)};
+$('#lbAgain').onclick=()=>{const r=lbList[lbI];$('#lb').close();
+  $('#prompt').value=r.prompt;setMode(MODE_NAME[r.mode]?r.mode:mode.id);scrollTo({top:0,behavior:'smooth'})};
+function grid(box,list,label){
+  box.innerHTML=list.map((r,i)=>`<button data-i="${i}" title="${esc(r.prompt)}"><img src="${esc(r.url)}" loading="lazy" alt="">${label?`<span>${esc(MODE_NAME[r.mode]||r.mode)}</span>`:''}</button>`).join('')||'<div class="meta">Поки порожньо</div>';
+  box.onclick=e=>{const b=e.target.closest('button[data-i]');if(b)openLB(list,+b.dataset.i)};
+}
+const histItem=r=>({url:r.url,prompt:r.prompt,mode:r.mode,meta:`${MODE_NAME[r.mode]||r.mode} · ${fmtDate(r.ts)}`});
+
 async function status(){try{
   const s=await (await fetch('/api/status')).json(),e=$('#bal');
-  const name={loading:'⏳ завантаження',ready:'✅ готова',error:'⛔ помилка'}[s.status];
-  e.innerHTML=`<b>${name}</b><small>GPU ${esc(s.gpu)}${s.waiting?' · у черзі '+s.waiting:''}</small>`;
-  e.title=s.error||'';e.classList.toggle('low',s.status==='error');
-}catch(err){$('#bal').textContent='?'}}
-async function loadHist(){const h=await (await fetch('/api/history')).json();
-  $('#hist').innerHTML=h.map(r=>`<a href="${esc(r.url)}" target="_blank" title="${esc(r.prompt)}"><img src="${esc(r.url)}" loading="lazy"></a>`).join('')||'<div class="meta">Поки порожньо</div>'}
+  const name={loading:'Завантаження',ready:'Готова',error:'Помилка'}[s.status]||s.status;
+  e.className='status '+s.status;
+  e.innerHTML=`<i class="dot"></i><b>${esc(name)}${s.waiting?' · черга '+esc(s.waiting):''}</b><small>GPU ${esc(s.gpu)}</small>`;
+  e.title=s.error||('Модель: '+name+' · GPU '+s.gpu);
+}catch(err){$('#bal').className='status';$('#bal').innerHTML='<i class="dot"></i><b>немає зв’язку</b>'}}
+async function loadHist(){const h=await (await fetch('/api/history')).json();grid($('#hist'),h.map(histItem),false)}
 $('#help').innerHTML=`<h3 style="margin-top:0">Швидка інструкція</h3>
-${MODES.map(m=>`<p>${m.ico} <b>${m.name}</b> — ${m.how.replace(/<\/?b>/g,'')}</p>`).join('')}
+${MODES.map(m=>`<p><b>${m.name}</b> — ${m.how.replace(/<\/?b>/g,'')}</p>`).join('')}
 <p><b>Поради</b></p>
-<p>• Одна зміна за запит, далі «➕ Взяти як вхід».<br>
+<p>• Одна зміна за запит, далі «Взяти як вхід».<br>
+• Фото можна перетягнути у вікно або вставити з буфера (Ctrl+V). Ctrl+Enter запускає генерацію.<br>
 • Magic prompt перетворює простий текст на структурований опис; «Показати JSON-опис» дає його відредагувати.<br>
 • Той самий seed і налаштування дають ту саму картинку.<br>
 • Snapback вимикайте, якщо ледь помітна зміна всього кадру (наприклад, легкий фільтр) губиться.<br>
 • Прозорого фону модель не робить.<br>
 • Ліцензія моделі некомерційна. Фільтр Hive вимкнений.</p>`;
-// ---- admin panel (all user-controlled text goes through esc(): no HTML injection) ----
-const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const MODE_NAME=Object.fromEntries(MODES.map(m=>[m.id,m.name]));
-const fmtDate=ts=>ts?new Date(ts*1000).toLocaleString('uk-UA',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
+
+// ---- admin panel
 async function loadAdmin(){
   const s=await (await fetch('/api/admin/stats')).json();
-  $('#adminTotals').innerHTML=`Усього: <b style="color:var(--acc)">${s.total_n}</b> ген.`;
+  $('#adminTotals').innerHTML=`Усього: <b style="color:var(--tx)">${s.total_n}</b> ген.`;
   $('#adminUsers').innerHTML=s.users.map(u=>`
-    <div style="border-top:1px solid var(--line);padding:10px 0">
+    <div class="urow">
       <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline">
-        <b>${esc(u.username)}${u.role==='admin'?' 👑':''}${u.active?'':' <span style="color:var(--err)">(вимкнено)</span>'}</b>
+        <b>${esc(u.username)}${u.role==='admin'?' <span class="meta">адмін</span>':''}${u.active?'':' <span style="color:var(--err)">(вимкнено)</span>'}</b>
         <span>${u.n} ген.</span>
       </div>
       <div class="meta">сьогодні: ${u.today_n} ген. · остання: ${fmtDate(u.last)}</div>
       <div class="meta">${Object.entries(u.modes).map(([k,v])=>esc(MODE_NAME[k]||k)+' ×'+v).join(' · ')||'—'}</div>
-      <div class="acts" style="margin-top:6px">
-        <button class="sec" data-act="log" data-u="${esc(u.username)}">📋 Що робив</button>
-        <button class="sec" data-act="pw" data-u="${esc(u.username)}">🔑 Новий пароль</button>
-        <button class="sec" data-act="${u.active?'off':'on'}" data-u="${esc(u.username)}">${u.active?'⛔ Вимкнути':'✅ Увімкнути'}</button>
+      <div class="acts" style="margin-top:8px">
+        <button class="sec" data-act="log" data-u="${esc(u.username)}">Що робив</button>
+        <button class="sec" data-act="pw" data-u="${esc(u.username)}">Новий пароль</button>
+        <button class="sec" data-act="${u.active?'off':'on'}" data-u="${esc(u.username)}">${u.active?'Вимкнути':'Увімкнути'}</button>
       </div>
     </div>`).join('');
 }
@@ -425,12 +615,12 @@ $('#adminUsers').addEventListener('click',async e=>{
   if(act==='log'){
     const rows=await (await fetch('/api/admin/user/'+encodeURIComponent(u))).json();
     $('#userLogCard').classList.remove('hide');$('#userLogTitle').textContent='Останні генерації: '+u;
-    $('#userLog').innerHTML=rows.map(r=>`<a href="${esc(r.url)}" target="_blank" style="position:relative;display:block" title="${esc(r.prompt)}"><img src="${esc(r.url)}" loading="lazy"><span style="position:absolute;left:4px;bottom:4px;background:#000b;color:#fff;font-size:11px;padding:1px 6px;border-radius:8px">${esc(MODE_NAME[r.mode]||r.mode)}</span></a>`).join('')||'<div class="meta">Порожньо</div>';
+    grid($('#userLog'),rows.map(histItem),true);
     $('#userLogCard').scrollIntoView({behavior:'smooth'});
   }else if(act==='pw'){
     if(!confirm('Скинути пароль для '+u+'? Усі його сесії завершаться.'))return;
     const r=await (await fetch('/api/admin/user/'+encodeURIComponent(u)+'/password',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).json();
-    $('#nuOut').innerHTML=`Новий пароль для <b>${esc(r.username)}</b>: <code style="user-select:all;color:var(--acc);font-size:15px">${esc(r.password)}</code><br>Скопіюйте й передайте — повторно не показується.`;
+    $('#nuOut').innerHTML=`Новий пароль для <b>${esc(r.username)}</b>: <code class="secret">${esc(r.password)}</code><br>Скопіюйте й передайте — повторно не показується.`;
     $('#nuOut').scrollIntoView({behavior:'smooth'});
   }else{
     const r=await fetch('/api/admin/user/'+encodeURIComponent(u)+'/active',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({active:act==='on'})});
@@ -443,7 +633,7 @@ $('#nuGo').onclick=async()=>{
   const r=await fetch('/api/admin/users',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:name,role:$('#nuRole').value})});
   const j=await r.json();
   if(!r.ok){$('#nuOut').textContent=j.detail||'Помилка';return}
-  $('#nuOut').innerHTML=`Створено <b>${esc(j.username)}</b> (${esc(j.role)}). Пароль: <code style="user-select:all;color:var(--acc);font-size:15px">${esc(j.password)}</code><br>Скопіюйте й передайте — повторно не показується.`;
+  $('#nuOut').innerHTML=`Створено <b>${esc(j.username)}</b> (${esc(j.role)}). Пароль: <code class="secret">${esc(j.password)}</code><br>Скопіюйте й передайте — повторно не показується.`;
   $('#nuName').value='';loadAdmin();
 };
 $('#pwGo').onclick=async()=>{
@@ -456,12 +646,19 @@ $('#pwGo').onclick=async()=>{
   else{msg.style.color='var(--err)';msg.textContent=j.detail||j.error||('Помилка '+r.status)}
 };
 
-const fmtCost=v=>'';
 (async()=>{try{ME=await (await fetch('/api/me')).json();
   if(ME.role==='admin')$('#adminBtn').classList.remove('hide');
-  document.querySelector('header h1').textContent='🖼 '+ME.username;
+  $('#meName').textContent=ME.username;
 }catch(e){}})();
-setMode('generate');status();setInterval(status,5000);
+
+// --- start: restore saved settings
+let S={};try{S=JSON.parse(localStorage.getItem('ist'))||{}}catch(e){}
+['resn','count','steps'].forEach(k=>{if(S[k]!=null&&S[k]!=='')$('#'+k).value=S[k]});
+['magic','snap'].forEach(k=>{if(typeof S[k]==='boolean')$('#'+k).checked=S[k]});
+if(!$('#resn').value)$('#resn').value='1K';if(!$('#count').value)$('#count').value='1';
+setMode(MODE_NAME[S.mode]?S.mode:'generate');
+if(S.ar&&[...$('#ar').options].some(o=>o.value===S.ar)){$('#ar').value=S.ar;syncSize();saveSet()}
+status();setInterval(status,5000);
 </script>
 </body>
 </html>
