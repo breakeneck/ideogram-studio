@@ -1,0 +1,5 @@
+.venv/
+__pycache__/
+outputs/
+studio.db*
+.admin-credentials
