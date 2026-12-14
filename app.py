@@ -38,11 +38,26 @@ threading.Thread(target=engine.load, daemon=True).start()
 OPEN_PATHS = {"/login", "/api/login", "/favicon.ico", "/static/login.html", "/static/favicon.svg"}
 
 
-def client_ip(request: Request) -> str:
+# The rpi nginx gateway terminates TLS for ideo.iskcon.lutsk.ua; only it (and this host) may set the
+# forwarded client IP and scheme. Its vhost overwrites those headers, trusting Cloudflare ranges only.
+TRUSTED_PEERS = {"127.0.0.1", "::1", "192.168.88.38"}
+
+
+def _peer(request: Request) -> str:
     return request.client.host if request.client else "?"
 
 
+def client_ip(request: Request) -> str:
+    if _peer(request) in TRUSTED_PEERS:
+        fwd = request.headers.get("cf-connecting-ip") or request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+        if fwd:
+            return fwd
+    return _peer(request)
+
+
 def is_https(request: Request) -> bool:
+    if _peer(request) in TRUSTED_PEERS:
+        return request.headers.get("x-forwarded-proto", request.url.scheme) == "https"
     return request.url.scheme == "https"
 
 
@@ -50,9 +65,10 @@ def is_https(request: Request) -> bool:
 async def gate(request: Request, call_next):
     path = request.url.path
     request.state.user = None
-    # No TLS proxy yet: plain-HTTP login is allowed from this machine and private networks only.
+    # Plain-HTTP login sends the password in clear text: allow it only from this machine and the LAN;
+    # anyone coming through the public gateway must be on https://ideo.iskcon.lutsk.ua.
     if path == "/api/login" and not is_https(request) and not ipaddress.ip_address(client_ip(request)).is_private:
-        return JSONResponse({"error": "Вхід лише з локальної мережі"}, status_code=403)
+        return JSONResponse({"error": "Використовуйте https://ideo.iskcon.lutsk.ua"}, status_code=403)
     tok = request.cookies.get(COOKIE)
     if tok:
         u = auth.user_for_token(tok)
